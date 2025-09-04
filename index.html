@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tere Lari</title>
+  <style>
+    body { margin: 0; background: #111; color: #fff; font-family: sans-serif; text-align: center; }
+    canvas { background: #222; display: block; margin: 20px auto; }
+    #info { margin-top: 10px; font-size: 1.2em; }
+    button { padding: 10px 20px; margin: 10px; font-size: 1em; cursor: pointer; }
+    button:disabled { background: #555; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <h1>Mengejar Desember</h1>
+  <canvas id="game" width="800" height="300"></canvas>
+  <div id="info">Score: <span id="score">0</span></div>
+  <button id="startBtn">Start</button>
+
+  <script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const startBtn = document.getElementById('startBtn');
+
+  // Konfigurasi game untuk mempermudah perubahan
+  const PLAYER_HEIGHT = 30;
+  const PLAYER_WIDTH = 30;
+  const GRAVITY = 1;
+  const JUMP_STRENGTH = -18;
+  const OBSTACLE_SPEED = 5;
+  const GROUND_Y = canvas.height - PLAYER_HEIGHT;
+
+  let player, obstacles, score, running, gameLoopId;
+
+  // Inisialisasi awal
+  function init() {
+    player = {
+      x: 50,
+      y: GROUND_Y,
+      w: PLAYER_WIDTH,
+      h: PLAYER_HEIGHT,
+      vy: 0,
+      jumping: false
+    };
+    obstacles = [];
+    score = 0;
+    running = false;
+    scoreEl.textContent = 0;
+    draw(); // Gambar kondisi awal
+  }
+
+  function startGame() {
+    // Mencegah game dimulai ulang jika sedang berjalan
+    if (running) return;
+    
+    init(); // Reset semua variabel ke kondisi awal
+    running = true;
+    startBtn.disabled = true; // Nonaktifkan tombol saat game berjalan
+    loop();
+  }
+
+  function loop() {
+    if (!running) {
+        // Tampilkan layar Game Over saat loop berhenti
+        displayGameOver();
+        startBtn.disabled = false; // Aktifkan kembali tombol start
+        return;
+    }
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function update() {
+    // Gravitasi pada pemain
+    player.vy += GRAVITY;
+    player.y += player.vy;
+
+    // Cek jika pemain menyentuh tanah
+    if (player.y >= GROUND_Y) {
+      player.y = GROUND_Y;
+      player.vy = 0;
+      player.jumping = false;
+    }
+
+    // Munculkan rintangan baru secara acak
+    if (Math.random() < 0.02 && obstacles.length < 5) {
+      obstacles.push({
+        x: canvas.width,
+        y: GROUND_Y,
+        w: 20,
+        h: 30
+      });
+    }
+
+    // Gerakkan rintangan
+    for (let o of obstacles) {
+      o.x -= OBSTACLE_SPEED;
+    }
+
+    // Hapus rintangan yang sudah keluar layar
+    obstacles = obstacles.filter(o => o.x + o.w > 0);
+
+    // Deteksi tabrakan
+    for (let o of obstacles) {
+      if (player.x < o.x + o.w &&
+          player.x + player.w > o.x &&
+          player.y < o.y + o.h &&
+          player.y + player.h > o.y) {
+        running = false; // Hentikan permainan jika terjadi tabrakan
+        return; // Hentikan sisa fungsi update
+      }
+    }
+
+    // Perbarui skor
+    score++;
+    scoreEl.textContent = score;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Gambar pemain
+    ctx.fillStyle = 'cyan';
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+    
+    // Gambar rintangan
+    ctx.fillStyle = 'red';
+    for (let o of obstacles) {
+      ctx.fillRect(o.x, o.y, o.w, o.h);
+    }
+  }
+
+  function displayGameOver() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2 - 20);
+      
+      ctx.font = '24px sans-serif';
+      ctx.fillText('jangan tumbang, desember masih lama. Skor Akhir: ' + score, canvas.width / 2, canvas.height / 2 + 20);
+  }
+
+  // Event listener untuk lompat (hanya bekerja saat game berjalan)
+  window.addEventListener('keydown', e => {
+    if (running && e.code === 'Space' && !player.jumping) {
+      player.vy = JUMP_STRENGTH;
+      player.jumping = true;
+    }
+  });
+  
+  startBtn.addEventListener('click', startGame);
+
+  // Panggil init() saat halaman dimuat untuk menampilkan pemain di posisi awal
+  init();
+  </script>
+</body>
+</html>
